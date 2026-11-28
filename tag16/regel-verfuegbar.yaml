@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: katalog
+  namespace: team-rot
+spec:
+  groups:
+  - name: katalog
+    rules:
+    - alert: KatalogNichtVerfuegbar
+      expr: kube_deployment_status_replicas_available{namespace="team-rot",deployment="katalog"} < 2
+      for: 2m
+      labels:
+        severity: critical
+        team: rot

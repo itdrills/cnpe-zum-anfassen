@@ -1,0 +1,102 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: bauen
+  namespace: ci
+spec:
+  params:
+  - name: image
+  - name: tag
+  workspaces:
+  - name: quelle
+  results:
+  - name: digest
+  steps:
+  - name: build-push
+    image: quay.io/buildah/stable:v1.46.1
+    workingDir: $(workspaces.quelle.path)
+    securityContext:
+      privileged: true
+    script: |
+      set -e
+      buildah --storage-driver=vfs bud -q -t $(params.image):$(params.tag) .
+      buildah --storage-driver=vfs push --tls-verify=false --digestfile /tmp/digest $(params.image):$(params.tag)
+      tr -d "\n" < /tmp/digest | tee $(results.digest.path)
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: pruefen
+  namespace: ci
+spec:
+  params:
+  - name: image
+  steps:
+  - name: trivy
+    image: aquasec/trivy:0.76.2
+    script: |
+      trivy image --insecure --quiet --severity HIGH,CRITICAL --format table $(params.image)
+      trivy image --insecure --quiet --severity CRITICAL --exit-code 1 --format json $(params.image) > /dev/null
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: signieren
+  namespace: ci
+spec:
+  params:
+  - name: image
+  volumes:
+  - name: schluessel
+    secret: {secretName: cosign-schluessel}
+  - name: config
+    configMap: {name: cosign-signing-config}
+  steps:
+  - name: cosign
+    image: ghcr.io/sigstore/cosign/cosign:v3.1.6
+    env:
+    - name: COSIGN_PASSWORD
+      valueFrom: {secretKeyRef: {name: cosign-schluessel, key: password}}
+    volumeMounts:
+    - {name: schluessel, mountPath: /schluessel}
+    - {name: config, mountPath: /config}
+    args: [sign, --key, /schluessel/cosign.key, --signing-config, /config/signing-config.json, --allow-insecure-registry, --allow-http-registry, --yes, $(params.image)]
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: ausrollen
+  namespace: ci
+spec:
+  params:
+  - name: repo
+  - name: datei
+  - name: image
+  - name: tag
+  - name: digest
+  workspaces:
+  - name: plattform
+  steps:
+  - name: clone
+    image: alpine/git:2.54.1
+    workingDir: $(workspaces.plattform.path)
+    script: |
+      git clone -q --depth 1 $(params.repo) .
+  - name: tag-setzen
+    image: mikefarah/yq:4.54.3
+    workingDir: $(workspaces.plattform.path)
+    securityContext:
+      runAsUser: 0
+    script: |
+      yq -i ".images[0].newName = \"$(params.image)\" | .images[0].newTag = \"$(params.tag)\" | .images[0].digest = \"$(params.digest)\"" $(params.datei)
+      tail -5 $(params.datei)
+  - name: commit-push
+    image: alpine/git:2.54.1
+    workingDir: $(workspaces.plattform.path)
+    script: |
+      set -e
+      git config user.name "Tekton"
+      git config user.email tekton@lab.local
+      git commit -qam "staging: shop auf $(params.tag) (Pipeline, signiert)"
+      git push -q origin HEAD:main
+      git log --oneline -1

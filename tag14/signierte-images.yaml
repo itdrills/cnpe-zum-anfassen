@@ -1,0 +1,32 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: signierte-images
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [pods]
+    namespaceSelector:
+      matchLabels:
+        tier: tenant
+  matchImageReferences:
+  - glob: "172.16.0.126:30300/platform/*"
+  attestors:
+  - name: plattform
+    cosign:
+      key:
+        data: |
+          -----BEGIN PUBLIC KEY-----
+          MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEj6olIDrDMpKqF4stCTCKscVFP4xJ
+          tyYCsS7NgVnrjmeKe+nvzHk1z/SaNCxHYye5xlfMN3ctiaaX9Wh+qGe/Pw==
+          -----END PUBLIC KEY-----
+      ctlog:
+        insecureIgnoreTlog: true
+  validations:
+  - expression: >-
+      images.containers.map(image, verifyImageSignatures(image, [attestors.plattform])).all(e, e > 0)
+    message: Images aus der Plattform-Registry muessen mit dem Plattform-Schluessel signiert sein

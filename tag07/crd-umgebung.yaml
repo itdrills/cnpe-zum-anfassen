@@ -1,0 +1,100 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: umgebungen.plattform.lab
+spec:
+  group: plattform.lab
+  scope: Namespaced
+  names:
+    kind: Umgebung
+    plural: umgebungen
+    singular: umgebung
+    shortNames: [umg]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: false
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - {name: Team, type: string, jsonPath: .spec.team}
+        - {name: Groesse, type: string, jsonPath: .spec.groesse}
+        - {name: Ablauf, type: integer, jsonPath: .spec.stunden}
+        - {name: Phase, type: string, jsonPath: .status.phase}
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [team]
+              properties:
+                team:
+                  type: string
+                  enum: [blue, green]
+                groesse:
+                  type: string
+                  enum: [S, M, L]
+                  default: S
+                stunden:
+                  type: integer
+                  minimum: 1
+                  maximum: 168
+                  default: 24
+                datenbank:
+                  type: boolean
+                  default: false
+              x-kubernetes-validations:
+                - rule: "self.groesse != 'L' || self.stunden <= 24"
+                  message: "Groesse L nur fuer hoechstens 24 Stunden"
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+      deprecated: true
+      deprecationWarning: plattform.lab/v1alpha1 Umgebung ist veraltet, nutze v1beta1
+    - name: v1beta1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - {name: Team, type: string, jsonPath: .spec.team}
+        - {name: Groesse, type: string, jsonPath: .spec.groesse}
+        - {name: Ablauf, type: integer, jsonPath: .spec.stunden}
+        - {name: Phase, type: string, jsonPath: .status.phase}
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [team]
+              properties:
+                team:
+                  type: string
+                  enum: [blue, green]
+                groesse:
+                  type: string
+                  enum: [S, M, L]
+                  default: S
+                stunden:
+                  type: integer
+                  minimum: 1
+                  maximum: 168
+                  default: 24
+                datenbank:
+                  type: boolean
+                  default: false
+                zweck:
+                  type: string
+                  maxLength: 60
+              x-kubernetes-validations:
+                - rule: "self.groesse != 'L' || self.stunden <= 24"
+                  message: "Groesse L nur fuer hoechstens 24 Stunden"
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string

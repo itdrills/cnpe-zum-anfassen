@@ -1,0 +1,18 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: kein-privileged
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [pods]
+    namespaceSelector:
+      matchLabels: {tier: tenant}
+  validations:
+  - expression: >-
+      object.spec.containers.all(c, !c.?securityContext.?privileged.orValue(false))
+    message: Privilegierte Container sind in Mandanten-Namespaces verboten

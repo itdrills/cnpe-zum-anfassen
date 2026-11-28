@@ -1,0 +1,22 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: podinfo
+  namespace: team-blue
+spec:
+  groups:
+  - name: podinfo
+    rules:
+    - record: namespace_job:http_fehlerquote:rate1m
+      expr: |
+        sum by (namespace, job) (rate(http_requests_total{job="podinfo", status=~"5.."}[1m]))
+        /
+        sum by (namespace, job) (rate(http_requests_total{job="podinfo"}[1m]))
+    - alert: PodinfoFehlerquoteHoch
+      expr: namespace_job:http_fehlerquote:rate1m > 0.05
+      for: 1m
+      labels:
+        severity: warning
+        team: blue
+      annotations:
+        summary: "Fehlerquote von {{ $labels.job }} bei {{ $value | humanizePercentage }}"

@@ -1,0 +1,9 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: team-lila
+  namespace: argocd
+spec:
+  sourceRepos: [http://172.16.0.126:30300/platform/plattform.git]
+  destinations:
+  - {server: https://kubernetes.default.svc, namespace: team-lila}

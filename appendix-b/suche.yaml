@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: suche
+  namespace: team-lila
+  labels: {app: suche}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: suche}
+  template:
+    metadata:
+      labels: {app: suche}
+    spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        nodeTaintsPolicy: Honor
+        labelSelector:
+          matchLabels: {app: suche}
+      containers:
+      - name: suche
+        image: nginx:1.31-alpine

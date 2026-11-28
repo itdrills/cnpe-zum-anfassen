@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: team-green
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+  - git:
+      repoURL: http://172.16.0.126:30300/platform/plattform.git
+      revision: main
+      requeueAfterSeconds: 30
+      directories:
+      - path: apps/team-green/*/overlays/*
+  template:
+    metadata:
+      name: "team-green-{{ index .path.segments 2 }}-{{ .path.basename }}"
+    spec:
+      project: team-green
+      source:
+        repoURL: http://172.16.0.126:30300/platform/plattform.git
+        targetRevision: main
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ if eq .path.basename "prod" }}team-green{{ else }}team-green-{{ .path.basename }}{{ end }}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true
+        managedNamespaceMetadata:
+          labels:
+            team: green
+            tier: tenant

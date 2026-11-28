@@ -1,0 +1,20 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: app-label
+spec:
+  validationActions: [Audit]
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [apps]
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [deployments]
+    namespaceSelector:
+      matchLabels: {team: rot}
+  validations:
+  - expression: object.metadata.?labels[?"app"].orValue("") != ""
+    message: Deployments brauchen das Label app

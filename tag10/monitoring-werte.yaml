@@ -1,0 +1,22 @@
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    priorityClassName: plattform-kritisch
+    retention: 3d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 200m, memory: 1Gi}
+      limits: {memory: 2Gi}
+grafana:
+  adminPassword: grafana-lab-123
+  service:
+    type: NodePort
+    nodePort: 30030
+alertmanager:
+  service:
+    type: NodePort
+    nodePort: 30093

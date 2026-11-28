@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bericht
+  namespace: team-lila
+spec:
+  selector:
+    matchLabels: {app: bericht}
+  template:
+    metadata:
+      labels: {app: bericht}
+    spec:
+      containers:
+      - name: bericht
+        image: busybox:1.37
+        command: ["sh", "-c", "head -c 300m /dev/zero | tail; sleep 3600"]
+        resources:
+          limits: {memory: 128Mi}

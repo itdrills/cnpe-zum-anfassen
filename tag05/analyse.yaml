@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: fehlerquote
+  namespace: team-blue
+spec:
+  args:
+  - name: service
+  metrics:
+  - name: http-fehler
+    count: 3
+    interval: 10s
+    failureLimit: 1
+    provider:
+      job:
+        spec:
+          backoffLimit: 0
+          template:
+            spec:
+              restartPolicy: Never
+              containers:
+              - name: pruefen
+                image: curlimages/curl:8.17.0
+                command: ["sh", "-c"]
+                args:
+                - |
+                  fehler=0
+                  for i in $(seq 1 20); do
+                    code=$(curl -s -o /dev/null -w "%{http_code}" http://{{args.service}}/color)
+                    [ "$code" = "200" ] || fehler=$((fehler+1))
+                  done
+                  echo "Fehler: $fehler von 20"
+                  [ $fehler -eq 0 ]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kasse-canary
+  namespace: team-blue
+spec:
+  selector: {app: kasse}
+  ports: [{port: 80, targetPort: 8080}]

@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: team-rot-katalog
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://172.16.0.126:30300/platform/plattform.git
+    targetRevision: main
+    path: apps/team-rot/katalog
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: team-rot
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

@@ -1,0 +1,83 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: klonen
+  namespace: ci
+spec:
+  params:
+  - name: url
+  - name: revision
+    default: main
+  workspaces:
+  - name: quelle
+  results:
+  - name: commit
+    description: kurzer Hash des geklonten Commits
+  steps:
+  - name: clone
+    image: alpine/git:2.54.1
+    workingDir: $(workspaces.quelle.path)
+    script: |
+      set -e
+      git clone -q --depth 1 --branch $(params.revision) $(params.url) .
+      git rev-parse --short HEAD | tr -d "\n" | tee $(results.commit.path)
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: bauen
+  namespace: ci
+spec:
+  params:
+  - name: image
+  - name: tag
+  workspaces:
+  - name: quelle
+  steps:
+  - name: build-push
+    image: quay.io/buildah/stable:v1.46.1
+    workingDir: $(workspaces.quelle.path)
+    securityContext:
+      privileged: true
+    script: |
+      set -e
+      buildah --storage-driver=vfs bud -q -t $(params.image):$(params.tag) .
+      buildah --storage-driver=vfs push --tls-verify=false $(params.image):$(params.tag)
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: ausrollen
+  namespace: ci
+spec:
+  params:
+  - name: repo
+  - name: datei
+  - name: image
+  - name: tag
+  workspaces:
+  - name: plattform
+  steps:
+  - name: clone
+    image: alpine/git:2.54.1
+    workingDir: $(workspaces.plattform.path)
+    script: |
+      git clone -q --depth 1 $(params.repo) .
+  - name: tag-setzen
+    image: mikefarah/yq:4.54.3
+    securityContext:
+      runAsUser: 0
+    workingDir: $(workspaces.plattform.path)
+    script: |
+      yq -i ".images[0].newName = \"$(params.image)\" | .images[0].newTag = \"$(params.tag)\"" $(params.datei)
+      cat $(params.datei)
+  - name: commit-push
+    image: alpine/git:2.54.1
+    workingDir: $(workspaces.plattform.path)
+    script: |
+      set -e
+      git config user.name "Tekton"
+      git config user.email tekton@lab.local
+      git commit -qam "staging: shop auf $(params.tag) (Pipeline)"
+      git push -q origin HEAD:main
+      git log --oneline -1

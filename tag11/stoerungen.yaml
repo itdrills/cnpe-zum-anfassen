@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: speicherfresser
+  namespace: team-gelb
+spec:
+  selector:
+    matchLabels: {app: speicherfresser}
+  template:
+    metadata:
+      labels: {app: speicherfresser}
+    spec:
+      containers:
+      - name: app
+        image: busybox:1.37
+        command: ["sh", "-c", "echo Lade Katalog in den Speicher; head -c 400m /dev/zero | tail; sleep 3600"]
+        resources:
+          limits: {memory: 256Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: absturz
+  namespace: team-gelb
+spec:
+  selector:
+    matchLabels: {app: absturz}
+  template:
+    metadata:
+      labels: {app: absturz}
+    spec:
+      containers:
+      - name: app
+        image: busybox:1.37
+        command: ["sh", "-c", "test -f /config/app.conf || { echo FEHLER: /config/app.conf fehlt >&2; exit 1; }; sleep 3600"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wartet
+  namespace: team-gelb
+spec:
+  selector:
+    matchLabels: {app: wartet}
+  template:
+    metadata:
+      labels: {app: wartet}
+    spec:
+      nodeSelector:
+        disk: ssd
+      containers:
+      - name: app
+        image: nginx:1.29-alpine
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unbereit
+  namespace: team-gelb
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: unbereit}
+  template:
+    metadata:
+      labels: {app: unbereit}
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.29-alpine
+        readinessProbe:
+          httpGet: {path: /, port: 8080}
+          periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: unbereit
+  namespace: team-gelb
+spec:
+  selector: {app: unbereit}
+  ports: [{port: 80}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tippfehler
+  namespace: team-gelb
+spec:
+  selector:
+    matchLabels: {app: tippfehler}
+  template:
+    metadata:
+      labels: {app: tippfehler}
+    spec:
+      containers:
+      - name: app
+        image: ngnix:1.29-alpine

@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: team-lila-suche
+  namespace: argocd
+spec:
+  project: team-lila
+  source:
+    repoURL: http://172.16.0.126:30300/platform/plattform.git
+    targetRevision: main
+    path: apps/team-lila/suche
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: team-lila
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

@@ -1,0 +1,28 @@
+opencost:
+  prometheus:
+    internal:
+      enabled: true
+      serviceName: monitoring-kube-prometheus-prometheus
+      namespaceName: monitoring
+      port: 9090
+  customPricing:
+    enabled: true
+    provider: custom
+    costModel:
+      description: Eigenes Rechenzentrum
+      CPU: "0.031"
+      spotCPU: "0.031"
+      RAM: "0.004"
+      spotRAM: "0.004"
+      GPU: "0.95"
+      storage: "0.00005"
+      zoneNetworkEgress: "0"
+      regionNetworkEgress: "0"
+      internetNetworkEgress: "0"
+  metrics:
+    serviceMonitor:
+      enabled: true
+  ui:
+    enabled: true
+service:
+  type: NodePort

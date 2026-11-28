@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: kasse
+  namespace: team-blue
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: kasse}
+  template:
+    metadata:
+      labels: {app: kasse}
+    spec:
+      containers:
+      - name: kasse
+        image: argoproj/rollouts-demo:yellow
+        ports: [{containerPort: 8080}]
+        resources:
+          requests: {cpu: 20m, memory: 32Mi}
+          limits: {cpu: 100m, memory: 64Mi}
+  strategy:
+    canary:
+      canaryService: kasse-canary
+      steps:
+      - setWeight: 25
+      - analysis:
+          templates:
+          - templateName: fehlerquote
+          args:
+          - name: service
+            value: kasse-canary
+      - setWeight: 50
+      - pause: {duration: 30s}
+      - setWeight: 75
+      - pause: {duration: 30s}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kasse
+  namespace: team-blue
+spec:
+  selector: {app: kasse}
+  ports: [{port: 80, targetPort: 8080}]

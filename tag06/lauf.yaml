@@ -1,0 +1,16 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: shop-
+  namespace: ci
+spec:
+  pipelineRef: {name: shop}
+  taskRunTemplate:
+    serviceAccountName: pipeline
+  workspaces:
+  - name: arbeit
+    volumeClaimTemplate:
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 1Gi}

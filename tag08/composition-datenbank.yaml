@@ -1,0 +1,81 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: datenbank-postgres
+spec:
+  compositeTypeRef:
+    apiVersion: plattform.lab/v1alpha1
+    kind: Datenbank
+  mode: Pipeline
+  pipeline:
+  - step: postgres
+    functionRef:
+      name: function-patch-and-transform
+    input:
+      apiVersion: pt.fn.crossplane.io/v1beta1
+      kind: Resources
+      resources:
+      - name: zugang
+        base:
+          apiVersion: v1
+          kind: Secret
+          stringData:
+            username: app
+        patches:
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: metadata.name, transforms: [{type: string, string: {type: Format, fmt: "%s-zugang"}}]}
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.uid, toFieldPath: stringData.password}
+        readinessChecks:
+        - {type: None}
+      - name: statefulset
+        base:
+          apiVersion: apps/v1
+          kind: StatefulSet
+          spec:
+            replicas: 1
+            template:
+              spec:
+                containers:
+                - name: postgres
+                  image: postgres:18-alpine
+                  ports: [{containerPort: 5432}]
+                  env:
+                  - {name: POSTGRES_USER, valueFrom: {secretKeyRef: {key: username}}}
+                  - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {key: password}}}
+                  - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+                  resources:
+                    requests: {cpu: 100m, memory: 128Mi}
+                    limits: {cpu: 500m, memory: 512Mi}
+                  volumeMounts: [{name: daten, mountPath: /var/lib/postgresql/data}]
+            volumeClaimTemplates:
+            - metadata: {name: daten}
+              spec:
+                accessModes: [ReadWriteOnce]
+                resources: {requests: {storage: 1Gi}}
+        patches:
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: metadata.name}
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: spec.serviceName}
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: "spec.selector.matchLabels[plattform.lab/datenbank]"}
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: "spec.template.metadata.labels[plattform.lab/datenbank]"}
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: "spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name", transforms: [{type: string, string: {type: Format, fmt: "%s-zugang"}}]}
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: "spec.template.spec.containers[0].env[1].valueFrom.secretKeyRef.name", transforms: [{type: string, string: {type: Format, fmt: "%s-zugang"}}]}
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.groesse
+          toFieldPath: "spec.volumeClaimTemplates[0].spec.resources.requests.storage"
+          transforms:
+          - type: map
+            map: {S: 1Gi, M: 5Gi}
+        - {type: ToCompositeFieldPath, fromFieldPath: status.readyReplicas, toFieldPath: status.bereit}
+        readinessChecks:
+        - {type: NonEmpty, fieldPath: status.readyReplicas}
+      - name: service
+        base:
+          apiVersion: v1
+          kind: Service
+          spec:
+            ports: [{port: 5432}]
+        patches:
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: metadata.name}
+        - {type: FromCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: "spec.selector[plattform.lab/datenbank]"}
+        - {type: ToCompositeFieldPath, fromFieldPath: metadata.name, toFieldPath: status.adresse}
+        readinessChecks:
+        - {type: NonEmpty, fieldPath: spec.clusterIP}

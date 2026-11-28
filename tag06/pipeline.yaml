@@ -1,0 +1,36 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: shop
+  namespace: ci
+spec:
+  params:
+  - name: image
+    default: 172.16.0.126:30300/platform/shop
+  workspaces:
+  - name: arbeit
+  tasks:
+  - name: klonen
+    taskRef: {name: klonen}
+    params:
+    - {name: url, value: http://172.16.0.126:30300/platform/shop-app.git}
+    workspaces:
+    - {name: quelle, workspace: arbeit, subPath: quelle}
+  - name: bauen
+    runAfter: [klonen]
+    taskRef: {name: bauen}
+    params:
+    - {name: image, value: $(params.image)}
+    - {name: tag, value: $(tasks.klonen.results.commit)}
+    workspaces:
+    - {name: quelle, workspace: arbeit, subPath: quelle}
+  - name: ausrollen
+    runAfter: [bauen]
+    taskRef: {name: ausrollen}
+    params:
+    - {name: repo, value: http://172.16.0.126:30300/platform/plattform.git}
+    - {name: datei, value: apps/team-green/shop/overlays/staging/kustomization.yaml}
+    - {name: image, value: $(params.image)}
+    - {name: tag, value: $(tasks.klonen.results.commit)}
+    workspaces:
+    - {name: plattform, workspace: arbeit, subPath: plattform}

@@ -1,0 +1,28 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: kein-latest
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [pods]
+    namespaceSelector:
+      matchLabels:
+        tier: tenant
+  variables:
+  - name: container
+    expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+  - expression: >-
+      variables.container.all(c,
+        c.image.contains(":") && !c.image.endsWith(":latest"))
+    messageExpression: >-
+      "Images brauchen einen festen Tag (nicht latest): " +
+      variables.container.filter(c, !c.image.contains(":") || c.image.endsWith(":latest")).map(c, c.image).join(", ")

@@ -1,0 +1,28 @@
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: team-kontakt
+spec:
+  evaluation:
+    generateExisting:
+      enabled: true
+    synchronize:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [namespaces]
+    objectSelector:
+      matchLabels: {tier: tenant}
+  variables:
+  - name: ns
+    expression: object.metadata.name
+  - name: cm
+    expression: >-
+      [{"apiVersion": dyn("v1"), "kind": dyn("ConfigMap"),
+        "metadata": dyn({"name": "plattform-kontakt"}),
+        "data": dyn({"team": object.metadata.labels["team"], "hilfe": "plattform@lab.local"})}]
+  generate:
+  - expression: generator.Apply(variables.ns, variables.cm)

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: katalog
+  name: katalog
+  namespace: team-rot
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: katalog
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: katalog
+    spec:
+      containers:
+      - image: nginx:1.31-alpine
+        name: nginx
+        resources: {}
+status: {}

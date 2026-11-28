@@ -1,0 +1,16 @@
+global:
+  priorityClassName: plattform-kritisch
+  domain: 172.16.0.126:30080
+configs:
+  params:
+    server.insecure: true
+  cm:
+    timeout.reconciliation: 60s
+server:
+  service:
+    type: NodePort
+    nodePortHttp: 30080
+dex:
+  enabled: false
+notifications:
+  enabled: false

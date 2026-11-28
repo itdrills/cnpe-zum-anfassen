@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: crossplane-darf-datenbanken
+  labels:
+    rbac.crossplane.io/aggregate-to-crossplane: "true"
+rules:
+- apiGroups: [apps]
+  resources: [statefulsets]
+  verbs: ["*"]
+- apiGroups: [""]
+  resources: [secrets, services]
+  verbs: ["*"]

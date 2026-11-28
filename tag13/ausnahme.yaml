@@ -1,0 +1,15 @@
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: werkzeug-latest
+  namespace: kyverno-ausnahmen
+spec:
+  policyRefs:
+  - name: kein-latest
+    kind: ValidatingPolicy
+  matchConditions:
+  - name: nur-werkzeug-pods
+    expression: object.metadata.name.startsWith('werkzeug-')
+  validations:
+  - expression: object.metadata.?annotations[?'plattform.lab/ticket'].orValue('') != ''
+    message: Ausnahme nur mit Ticketnummer in plattform.lab/ticket

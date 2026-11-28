@@ -1,0 +1,30 @@
+postgresql-ha:
+  enabled: false
+valkey-cluster:
+  enabled: false
+persistence:
+  enabled: true
+  size: 5Gi
+service:
+  http:
+    type: NodePort
+    nodePort: 30300
+gitea:
+  admin:
+    username: platform
+    password: platform-lab-123
+    email: platform@lab.local
+  config:
+    server:
+      ROOT_URL: http://172.16.0.126:30300/
+      DOMAIN: 172.16.0.126
+    database:
+      DB_TYPE: sqlite3
+    session:
+      PROVIDER: memory
+    cache:
+      ADAPTER: memory
+    queue:
+      TYPE: level
+strategy:
+  type: Recreate

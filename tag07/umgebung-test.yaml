@@ -1,0 +1,7 @@
+apiVersion: plattform.lab/v1alpha1
+kind: Umgebung
+metadata:
+  name: feature-login
+  namespace: team-blue
+spec:
+  team: blue

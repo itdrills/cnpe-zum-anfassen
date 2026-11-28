@@ -1,0 +1,30 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pdb-pflicht
+spec:
+  validationActions: [Audit]
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [apps]
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [deployments]
+    namespaceSelector:
+      matchLabels:
+        tier: tenant
+  variables:
+  - name: podLabels
+    expression: object.spec.template.metadata.?labels.orValue({})
+  - name: pdbs
+    expression: dyn(resource.List("policy/v1", "poddisruptionbudgets", object.metadata.namespace).items)
+  validations:
+  - expression: >-
+      object.spec.?replicas.orValue(1) <= 1 ||
+      variables.pdbs.exists(p,
+        p.spec.?selector.?matchLabels.orValue({}).all(k,
+          variables.podLabels[?k].orValue('') == p.spec.selector.matchLabels[k]))
+    message: Deployments mit mehr als einer Kopie brauchen ein PodDisruptionBudget

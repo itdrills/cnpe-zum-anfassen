@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alarm-empfaenger
+  namespace: team-blue
+spec:
+  selector:
+    matchLabels: {app: alarm-empfaenger}
+  template:
+    metadata:
+      labels: {app: alarm-empfaenger}
+    spec:
+      containers:
+      - name: echo
+        image: mendhak/http-https-echo:43
+        env: [{name: HTTP_PORT, value: "8080"}, {name: LOG_IGNORE_PATH, value: /ping}]
+        ports: [{containerPort: 8080}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alarm-empfaenger
+  namespace: team-blue
+spec:
+  selector: {app: alarm-empfaenger}
+  ports: [{port: 8080}]
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: team-blue
+  namespace: team-blue
+spec:
+  route:
+    receiver: team-blue-webhook
+    groupBy: [alertname]
+    groupWait: 10s
+    repeatInterval: 1h
+    matchers:
+    - name: team
+      value: blue
+  receivers:
+  - name: team-blue-webhook
+    webhookConfigs:
+    - url: http://alarm-empfaenger.team-blue.svc:8080/alarm

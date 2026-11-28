@@ -1,0 +1,7 @@
+apiVersion: plattform.lab/v1alpha1
+kind: Datenbank
+metadata:
+  name: shopdb
+  namespace: team-green
+spec:
+  groesse: S

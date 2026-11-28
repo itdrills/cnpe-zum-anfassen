@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: team-green
+  namespace: argocd
+spec:
+  description: Anwendungen von Team Green
+  sourceRepos:
+  - http://172.16.0.126:30300/platform/plattform.git
+  destinations:
+  - server: https://kubernetes.default.svc
+    namespace: team-green
+  - server: https://kubernetes.default.svc
+    namespace: team-green-*
+  clusterResourceWhitelist:
+  - group: ""
+    kind: Namespace
+  namespaceResourceBlacklist:
+  - group: ""
+    kind: ResourceQuota
+  - group: ""
+    kind: LimitRange
+  - group: networking.k8s.io
+    kind: NetworkPolicy

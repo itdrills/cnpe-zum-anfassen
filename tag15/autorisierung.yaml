@@ -1,0 +1,36 @@
+apiVersion: policy.linkerd.io/v1beta3
+kind: Server
+metadata:
+  name: podinfo-http
+  namespace: team-blue
+spec:
+  podSelector:
+    matchLabels: {app: podinfo}
+  port: 9898
+  proxyProtocol: HTTP/1
+  accessPolicy: deny
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata:
+  name: nur-kunde
+  namespace: team-blue
+spec:
+  identityRefs:
+  - kind: ServiceAccount
+    name: kunde
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: AuthorizationPolicy
+metadata:
+  name: podinfo-fuer-kunde
+  namespace: team-blue
+spec:
+  targetRef:
+    group: policy.linkerd.io
+    kind: Server
+    name: podinfo-http
+  requiredAuthenticationRefs:
+  - group: policy.linkerd.io
+    kind: MeshTLSAuthentication
+    name: nur-kunde
